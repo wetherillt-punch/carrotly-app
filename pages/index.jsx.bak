@@ -1,0 +1,292 @@
+import React, { useState, useEffect } from 'react';
+i<button
+  onClick={() => setBookingModal({ isOpen: true, provider: provider, service: provider.services[0] })}
+  className="w-full mt-4 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-semibold"
+>
+  Book Appointment
+</button>mport Head from 'next/head';
+import { Send, MapPin, Loader, Star, MessageSquare, Clock, DollarSign, ChevronDown, ChevronUp } from 'lucide-react';
+import BookingModal from '../components/BookingModal';
+const MOCK_PROVIDERS = [
+  {
+    id: 'p1',
+    name: 'Downtown Dental Center',
+    category: 'Dental',
+    address: '145 Broadway, New York',
+    rating: 4.8,
+    distance: 0.5,
+    services: [
+      { name: 'Exam & X-rays', price: 120, duration: 60 },
+      { name: 'Cleaning', price: 110, duration: 50 }
+    ]
+  },
+  {
+    id: 'p2',
+    name: 'Midtown Primary Care',
+    category: 'Primary Care',
+    address: '612 5th Ave, New York',
+    rating: 4.7,
+    distance: 1.2,
+    services: [
+      { name: 'New Patient Visit', price: 130, duration: 45 },
+      { name: 'Follow-up', price: 90, duration: 30 }
+    ]
+  }
+];
+
+export default function Home() {
+  const [messages, setMessages] = useState([]);
+  const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [providers, setProviders] = useState([]);
+  const [chatExpanded, setChatExpanded] = useState(false);
+  const [bookingModal, setBookingModal] = useState({ isOpen: false, provider: null, service: null });  const [bookingModal, setBookingModal] = useState({ isOpen: false, provider: null, service: null });  const [bookingModal, setBookingModal] = useState({ isOpen: false, provider: null, service: null });
+
+  useEffect(() => {
+    setMessages([{
+      role: 'assistant',
+      content: "Hi! I'm Morgan, your AI health assistant. What do you need today?"
+    }]);
+  }, []);
+
+  const sendMessage = async () => {
+    if (!input.trim() || loading) return;
+
+    const userMessage = input.trim();
+    setInput('');
+    setLoading(true);
+
+    const newMessages = [...messages, { role: 'user', content: userMessage }];
+    setMessages(newMessages);
+
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          messages: [
+            {
+              role: 'system',
+              content: "You are Morgan, Carrotly's AI health assistant."
+            },
+            ...newMessages
+          ],
+          temperature: 0.7,
+          max_tokens: 500
+        })
+      });
+
+      if (!response.ok) throw new Error('API error');
+
+      const data = await response.json();
+      const aiResponse = data.choices[0].message.content;
+
+      const searchTerms = ['dentist', 'doctor', 'primary care', 'therapy'];
+      if (searchTerms.some(term => userMessage.toLowerCase().includes(term))) {
+        setProviders(MOCK_PROVIDERS);
+      }
+
+      setMessages([...newMessages, { role: 'assistant', content: aiResponse }]);
+    } catch (error) {
+      setMessages([...newMessages, {
+        role: 'assistant',
+        content: "I'm having trouble connecting."
+      }]);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const latestMessage = messages[messages.length - 1];
+
+  return (
+    <>
+      <Head>
+        <title>Carrotly - Find Healthcare</title>
+      </Head>
+
+      <div className="min-h-screen bg-gray-50">
+        {/* Header */}
+        <div className="bg-white border-b shadow-sm">
+          <div className="max-w-5xl mx-auto px-6 py-4">
+            <h1 className="text-2xl font-bold">🥕 Carrotly</h1>
+          </div>
+        </div>
+
+        {/* Main Content */}
+        <div className="max-w-5xl mx-auto px-6 py-8">
+          
+          {/* Search Card */}
+          <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6 mb-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              What can I help you with today?
+            </h2>
+            <div className="flex gap-3">
+              <input
+                type="text"
+                value={input}
+               onChange={(e) => setInput(e.target.value)}
+                onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                placeholder="Ask me anything... (e.g., 'find a dentist')"
+                className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-orange-500"
+                disabled={loading}
+              />
+              <button
+                onClick={sendMessage}
+                disabled={loading || !input.trim()}
+                className="px-8 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 disabled:opacity-50 font-semibold flex items-center gap-2"
+              >
+                {loading ? (
+                  <>
+                    <Loader className="w-5 h-5 animate-spin" />
+                    Searching
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-5 h-5" />
+                    Search
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {/* AI Response */}
+          {latestMessage && latestMessage.role === 'assistant' && (
+            <div className="bg-white rounded-lg shadow-md border border-gray-200 p-6 mb-6">
+              <div className="flex items-start gap-4">
+                <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center text-white font-bold text-lg">
+                  M
+                </div>
+                <div className="flex-1">
+                  <h3 className="font-semibold text-gray-900 mb-2">Morgan's Response</h3>
+                  <div className="text-gray-700 leading-relaxed whitespace-pre-wrap">
+                    {latestMessage.content}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Providers */}
+          {providers.length > 0 && (
+            <div>
+              <h2 className="text-2xl font-bold text-gray-900 mb-6">
+                Providers Near You
+              </h2>
+              <div className="space-y-4">
+                {providers.map(provider => (
+                  <div
+                    key={provider.id}
+                    className="bg-white rounded-lg shadow-md border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow"
+                  >
+                    <div className="bg-gradient-to-r from-orange-50 to-white p-6 border-b">
+                      <div className="flex justify-between items-start mb-3">
+                        <div>
+                          <h3 className="text-xl font-bold text-gray-900 mb-1">
+                            {provider.name}
+                          </h3>
+                          <span className="inline-block bg-orange-100 text-orange-700 px-3 py-1 rounded-full text-sm font-semibold">
+                            {provider.category}
+                          </span>
+                        </div>
+                        <div className="text-right">
+                          <div className="flex items-center gap-1 text-yellow-500">
+                            <Star className="w-5 h-5 fill-yellow-500" />
+                            <span className="font-bold text-gray-900">{provider.rating}</span>
+                          </div>
+                          <span className="text-sm text-gray-600">{provider.distance} mi</span>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 text-gray-600">
+                        <MapPin className="w-4 h-4" />
+                        <span className="text-sm">{provider.address}</span>
+                      </div>
+                    </div>
+
+                    <div className="p-6">
+                      <h4 className="font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <DollarSign className="w-5 h-5 text-green-600" />
+                        Services & Pricing
+                      </h4>
+                      <div className="space-y-3">
+                        {provider.services.map((service, idx) => (
+                          <div
+                            key={idx}
+                            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200"
+                          >
+                            <div>
+                              <div className="font-medium text-gray-900">{service.name}</div>
+                              <div className="flex items-center gap-1 text-sm text-gray-600">
+                                <Clock className="w-4 h-4" />
+                                {service.duration} min
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-2xl font-bold text-green-600">
+                                ${service.price}
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <button className="w-full mt-4 px-6 py-3 bg-orange-500 text-white rounded-lg hover:bg-orange-600 font-semibold">
+                        Book Appointment
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Empty State */}
+          {providers.length === 0 && messages.length === 1 && (
+            <div className="bg-white rounded-lg shadow-md border p-12 text-center">
+              <div className="text-6xl mb-4">🔍</div>
+              <h3 className="text-xl font-semibold mb-2">Ready to find care?</h3>
+              <p className="text-gray-600 mb-6">Search for dentists, doctors, and more.</p>
+            </div>
+          )}
+        </div>
+
+        {/* Chat History */}
+        <div className="fixed bottom-0 left-0 right-0 bg-white border-t shadow-lg">
+          <div className="max-w-5xl mx-auto">
+            <button
+              onClick={() => setChatExpanded(!chatExpanded)}
+              className="w-full px-6 py-4 flex items-center justify-between hover:bg-gray-50"
+            >
+              <div className="flex items-center gap-3">
+                <MessageSquare className="w-5 h-5 text-orange-500" />
+                <span className="font-semibold">Conversation History</span>
+              </div>
+              {chatExpanded ? <ChevronDown className="w-5 h-5" /> : <ChevronUp className="w-5 h-5" />}
+            </button>
+
+            {chatExpanded && (
+              <div className="max-h-80 overflow-y-auto p-6 border-t bg-gray-50">
+                <div className="space-y-3">
+                  {messages.map((msg, idx) => (
+                    <div key={idx} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                      <div className={`max-w-[70%] px-4 py-2 rounded-lg ${
+                        msg.role === 'user'
+                          ? 'bg-orange-500 text-white'
+                          : 'bg-white border text-gray-800'
+                      }`}>
+                        <div className="text-sm">{msg.content}</div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="h-20"></div>
+      </div>
+    </>
+  );
+}
